@@ -1,0 +1,48 @@
+[project]
+name = "shape-federation-result-analysis"
+version = "0.1.0"
+description = "Analysis of Shape-Aware Source Selection (SASS) against FedUP and Comunica on LargeRDFBench and FedShop"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "marimo>=0.8.22",
+    "matplotlib>=3.7.5",
+    "numpy>=1.24.4",
+    "pandas>=2.0.3",
+    "pydantic>=2.10.6",
+    "scipy>=1.18.1",
+    "tabulate>=0.10.0",
+]
+
+[tool.marimo.runtime]
+pythonpath = ["."]
+watcher_on_save = "autorun"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+exclude = ["^dist/", "^\\.venv/"]
+
+[[tool.mypy.overrides]]
+module = "notebook.*"
+disable_error_code = ["no-redef", "no-untyped-def", "no-untyped-call"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint.per-file-ignores]
+# marimo ends every cell with `return` and writes it back on save,
+# and displays the last expression of a cell
+"notebook/*" = ["PLR1711", "B018"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.14.1",
+    "pandas-stubs>=2.0.2.230605",
+    "pytest>=9.1.1",
+    "ruff>=0.16.8",
+    "scipy-stubs>=1.18.1.0",
+]

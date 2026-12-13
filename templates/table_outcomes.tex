@@ -1,0 +1,15 @@
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \caption{Outcome of every query.
+  Failed counts the out-of-memory errors and the crashes of the engine, and Testbed the queries interrupted by an endpoint that could not be reached or answered with a server error.
+  The geometric mean time and the total number of requests are computed over the queries that the three engines answered correctly.}
+  \label{tab:outcomes}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{llrrrrrrr}
+    \toprule
+    Benchmark & Engine & Correct & Incorrect & Timeout & Failed & Testbed & Time (s) & Requests \\
+    \midrule
+@rows
+  \end{tabular}
+\end{table}

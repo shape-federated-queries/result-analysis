@@ -1,0 +1,18 @@
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \caption{Cost of the summaries.
+  The FedUP summary is built from the data of every source, and the shapes are extracted from their endpoints, both summed over the sources.
+  The \acp{LCG} of the coarse and refined levels are built by the engine from the shape index, and the ASK reach is computed once against the endpoints.}
+  \label{tab:construction}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    & & \multicolumn{2}{c}{FedUP summary} & \multicolumn{5}{c}{Shape index} \\
+    \cmidrule(lr){3-4} \cmidrule(lr){5-9}
+    Benchmark & Sources & Quads & Build (s) & Shapes (s) & \acp{LCG} & Regions & ASK reach (s) & \acp{LCG} (s) \\
+    \midrule
+@rows
+    \bottomrule
+  \end{tabular}
+\end{table}

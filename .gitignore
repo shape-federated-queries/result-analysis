@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+.ruff_cache
+.zed
+.mypy_cache
+**/*/__marimo__
+
+# Tables and figures written by the overview notebook
+artifacts/
+
+.pytest_cache
+
+# Links to the raw experiment folders, local to each machine
+results/.construction/
