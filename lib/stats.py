@@ -24,15 +24,16 @@ them at `FAMILY_ALPHA` and is uniformly more powerful than Bonferroni's.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
 import numpy as np
 import pandas as pd
-from scipy.stats import binomtest, wilcoxon
+from scipy.stats import binomtest, mannwhitneyu, wilcoxon
 
-from .datasets import benchmark_frame, engine_frame
+from .datasets import BENCHMARKS, benchmark_frame, engine_frame
 from .types import MAIN_PROFILE, Benchmark, Engine, Outcome
 
 FAMILY_ALPHA = 0.05
@@ -102,12 +103,35 @@ def rank_biserial(log_ratios: np.ndarray) -> float:
     return (positive - negative) / (positive + negative)
 
 
-def bootstrap_geometric_mean(log_ratios: np.ndarray) -> tuple[float, float]:
-    """The 95% percentile bootstrap interval of the geometric mean ratio, resampling queries."""
+def bootstrap_geometric_mean(log_ratios: np.ndarray, clusters: Sequence[str] | None = None) -> tuple[float, float]:
+    """The 95% percentile bootstrap interval of the geometric mean ratio. Without clusters, it resamples the queries;
+    with clusters, it resamples whole clusters, as the instances of a FedShop template share their plan and are
+    not independent."""
     rng = np.random.default_rng(BOOTSTRAP_SEED)
-    samples = rng.choice(log_ratios, size=(BOOTSTRAP_RESAMPLES, log_ratios.size), replace=True)
-    means = samples.mean(axis=1)
+    if clusters is None or len(set(clusters)) == len(clusters):
+        samples = rng.choice(log_ratios, size=(BOOTSTRAP_RESAMPLES, log_ratios.size), replace=True)
+        means = samples.mean(axis=1)
+    else:
+        names = sorted(set(clusters))
+        sums = np.array([log_ratios[[c == name for c in clusters]].sum() for name in names])
+        sizes = np.array([sum(c == name for c in clusters) for name in names])
+        drawn = rng.integers(0, len(names), size=(BOOTSTRAP_RESAMPLES, len(names)))
+        means = sums[drawn].sum(axis=1) / sizes[drawn].sum(axis=1)
     return math.exp(float(np.quantile(means, 0.025))), math.exp(float(np.quantile(means, 0.975)))
+
+
+def _test_units(log_ratios: np.ndarray, clusters: Sequence[str]) -> np.ndarray:
+    """The units of the signed-rank test: the queries, or, when queries share a template, the mean log-ratio of each
+    template, as the instances of a FedShop template are not independent."""
+    names = sorted(set(clusters))
+    if len(names) == len(clusters):
+        return log_ratios
+    return np.array([log_ratios[[c == name for c in clusters]].mean() for name in names])
+
+
+def template(query: str) -> str:
+    """The template of a FedShop query instance (q01-3 is an instance of q01); any other query is its own."""
+    return query.split("-")[0] if re.fullmatch(r"q\d+-\d+", query) else query
 
 
 def compare(a: pd.DataFrame, b: pd.DataFrame, metric: Metric) -> Comparison:
@@ -118,6 +142,7 @@ def compare(a: pd.DataFrame, b: pd.DataFrame, metric: Metric) -> Comparison:
     if n == 0:
         nan = float("nan")
         return Comparison(0, 0, 0, 0, nan, nan, nan, nan, nan)
+    templates = [template(str(q)) for q in va.index]
     lower = int((log_ratios < 0).sum())
     higher = int((log_ratios > 0).sum())
     ties = n - lower - higher
@@ -127,8 +152,8 @@ def compare(a: pd.DataFrame, b: pd.DataFrame, metric: Metric) -> Comparison:
         # Pratt's method ranks the ties with the other differences before dropping them,
         # which is the recommended treatment when many differences are zero, as for the
         # request counts of two engines that select the same sources.
-        p_value = float(wilcoxon(log_ratios, zero_method="pratt").pvalue)
-    low, high = bootstrap_geometric_mean(log_ratios)
+        p_value = float(wilcoxon(_test_units(log_ratios, templates), zero_method="pratt").pvalue)
+    low, high = bootstrap_geometric_mean(log_ratios, templates)
     return Comparison(
         queries=n,
         lower=lower,
@@ -177,6 +202,12 @@ def holm(p_values: Sequence[float]) -> list[float]:
     return adjusted
 
 
+def runs_test(a: Sequence[float], b: Sequence[float]) -> float:
+    """Two-sided Mann-Whitney U test between the runs of two engines on one query, for the controlled federation,
+    whose few queries are compared one by one rather than across queries."""
+    return float(mannwhitneyu(list(a), list(b), alternative="two-sided").pvalue)
+
+
 @dataclass(frozen=True)
 class Test:
     """One comparison of the evaluation: engine B against engine A on a benchmark."""
@@ -195,11 +226,11 @@ def _main_tests() -> list[Test]:
     Comunica adapts its joins to the order in which the answers arrive, so the selection is
     compared by its deterministic counters instead (see `selection_differences`)."""
     tests: list[Test] = []
-    for benchmark in Benchmark:
+    for benchmark in BENCHMARKS:
         for metric in (Metric.TIME, Metric.EVALUATION, None):
             tests.append(Test(benchmark, Engine.FEDUP, Engine.SASS, metric))
         tests.append(Test(benchmark, Engine.STOCK, Engine.SASS, Metric.TIME))
-    # The ablations, on LargeRDFBench, the one benchmark that ran every SASS variant.
+    # The ablations, on LargeRDFBench, the one benchmark that ran every SCOPE variant.
     lrb = Benchmark.LARGERDFBENCH
     tests.append(Test(lrb, Engine.SASS_NOASK, Engine.SASS, Metric.TIME))
     tests.append(Test(lrb, Engine.FEDUP_FEDX, Engine.SASS_FEDX, Metric.TIME))
@@ -271,7 +302,13 @@ def selection_differences(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
             continue
         if (pa, sa) != (pb, sb):
             rows.append(
-                {"Query": query, "A pairs": int(pa), "B pairs": int(pb), "A assignments": int(sa), "B assignments": int(sb)}
+                {
+                    "Query": query,
+                    "A pairs": int(pa),
+                    "B pairs": int(pb),
+                    "A assignments": int(sa),
+                    "B assignments": int(sb),
+                }
             )
     return pd.DataFrame(rows, columns=["Query", "A pairs", "B pairs", "A assignments", "B assignments"])
 

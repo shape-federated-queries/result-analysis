@@ -2,8 +2,9 @@
   \centering
   \scriptsize
   \caption{Outcome of every query.
-  Failed counts the out-of-memory errors and the crashes of the engine, and Testbed the queries interrupted by an endpoint that could not be reached or answered with a server error.
-  The geometric mean time and the total number of requests are computed over the queries that the three engines answered correctly.}
+  Failed counts out-of-memory errors and engine crashes, Testbed the queries interrupted by an unreachable or failing endpoint.
+  The answers of Comunica to the @unchecked queries of LargeRDFBench with a LIMIT and no official results serve as reference and are counted in no column.
+  Time (geometric mean over the queries) and requests (total of the medians over the runs) are over the queries all three engines answered correctly.}
   \label{tab:outcomes}
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{llrrrrrrr}

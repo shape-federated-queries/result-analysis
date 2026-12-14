@@ -5,13 +5,17 @@ from typing import Literal, TypedDict
 
 
 class Benchmark(StrEnum):
-    """A federation and its queries, as one run of every engine on the Virtual Wall."""
+    """A federation and its queries, as one run of every engine, on the Virtual Wall or, for the controlled
+    federation, on a single machine."""
 
     LARGERDFBENCH = "largerdfbench"
     FEDSHOP_ORIGINAL_0 = "fedshop-original-batch0"
     FEDSHOP_ORIGINAL_9 = "fedshop-original-batch9"
     FEDSHOP_SPECIALIZED_0 = "fedshop-specialized-batch0"
     FEDSHOP_SPECIALIZED_9 = "fedshop-specialized-batch9"
+    # The specialized batch 0 with path targets, on a single machine with Comunica as reference.
+    FEDSHOP_PATHS_0 = "fedshop-specialized-paths-batch0"
+    CONTROLLED = "controlled"
 
     @property
     def label(self) -> str:
@@ -28,6 +32,8 @@ _BENCHMARK_LABELS: dict[Benchmark, str] = {
     Benchmark.FEDSHOP_ORIGINAL_9: "FedShop original, batch 9",
     Benchmark.FEDSHOP_SPECIALIZED_0: "FedShop specialized, batch 0",
     Benchmark.FEDSHOP_SPECIALIZED_9: "FedShop specialized, batch 9",
+    Benchmark.FEDSHOP_PATHS_0: "FedShop specialized, batch 0, path targets",
+    Benchmark.CONTROLLED: "Controlled federation",
 }
 
 _BENCHMARK_SHORT: dict[Benchmark, str] = {
@@ -36,6 +42,8 @@ _BENCHMARK_SHORT: dict[Benchmark, str] = {
     Benchmark.FEDSHOP_ORIGINAL_9: "FS-O9",
     Benchmark.FEDSHOP_SPECIALIZED_0: "FS-S0",
     Benchmark.FEDSHOP_SPECIALIZED_9: "FS-S9",
+    Benchmark.FEDSHOP_PATHS_0: "FS-P0",
+    Benchmark.CONTROLLED: "CTL",
 }
 
 
@@ -45,6 +53,7 @@ class Engine(StrEnum):
     STOCK = "stock"
     FEDUP = "fedup"
     FEDUP_FEDX = "fedup-fedx"
+    FEDUP_PATH = "fedup-path"
     SASS_S1 = "sass-s1"
     SASS_S12 = "sass-s12"
     SASS = "sass"
@@ -60,11 +69,12 @@ _ENGINE_LABELS: dict[Engine, str] = {
     Engine.STOCK: "Comunica",
     Engine.FEDUP: "FedUP",
     Engine.FEDUP_FEDX: "FedUP (FedX plan)",
-    Engine.SASS_S1: "SASS stage 1",
-    Engine.SASS_S12: "SASS stages 1-2",
-    Engine.SASS: "SASS",
-    Engine.SASS_NOASK: "SASS without ASK reach",
-    Engine.SASS_FEDX: "SASS (FedX plan)",
+    Engine.FEDUP_PATH: "FedUP (path summary)",
+    Engine.SASS_S1: "SCOPE stage 1",
+    Engine.SASS_S12: "SCOPE stages 1-2",
+    Engine.SASS: "SCOPE",
+    Engine.SASS_NOASK: "SCOPE without ASK reach",
+    Engine.SASS_FEDX: "SCOPE (FedX plan)",
 }
 
 # The shape profile of the main comparison: shapes whose targets are the authorities of
@@ -126,7 +136,7 @@ class ResultFile(TypedDict):
     complete: bool
     repetitions: int
     timeoutSeconds: int
-    heapMb: int
+    heapMb: int | None
     comunica: str
     shexToSummary: str
     node: str

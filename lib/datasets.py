@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import statistics
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 from pydantic import TypeAdapter
@@ -24,15 +25,33 @@ FEDSHOP_BENCHMARKS: tuple[Benchmark, ...] = (
     Benchmark.FEDSHOP_ORIGINAL_0,
     Benchmark.FEDSHOP_ORIGINAL_9,
     Benchmark.FEDSHOP_SPECIALIZED_0,
-    Benchmark.FEDSHOP_SPECIALIZED_9,
 )
+"""The benchmarks of the paper. The specialized batch 9 is left out: its run was not complete when
+the testbed was released, and it ran with later commits than the others (see the README)."""
 BENCHMARKS: tuple[Benchmark, ...] = (Benchmark.LARGERDFBENCH, *FEDSHOP_BENCHMARKS)
 
 
 def result_path(benchmark: Benchmark) -> Path:
     if benchmark is Benchmark.LARGERDFBENCH:
         return RESULTS_PATH / "largerdfbench" / "largerdfbench.json"
+    if benchmark is Benchmark.CONTROLLED:
+        return RESULTS_PATH / "controlled" / "controlled.json"
     return RESULTS_PATH / "fedshop" / f"{benchmark.value.removeprefix('fedshop-')}.json"
+
+
+def load_ground_truth(benchmark: Benchmark) -> dict[str, dict[str, Any]]:
+    """The ground truth of a benchmark extracted with its results (the controlled federation only): per query,
+    its number of answers and the endpoints relevant to each of its triple patterns."""
+    with open(result_path(benchmark)) as f:
+        truth: dict[str, dict[str, Any]] = json.load(f)["groundTruth"]
+    return truth
+
+
+def load_characteristic_sets(benchmark: Benchmark) -> dict[str, int]:
+    """The pairs that a selection by characteristic sets keeps for each query (the controlled federation only)."""
+    with open(result_path(benchmark)) as f:
+        pairs: dict[str, int] = json.load(f)["characteristicSets"]
+    return pairs
 
 
 def load_result_file(benchmark: Benchmark) -> ResultFile:
@@ -66,7 +85,7 @@ def _mean(values: list[float]) -> float:
 def benchmark_frame(benchmark: Benchmark) -> pd.DataFrame:
     """One row per engine, shape profile and query of a benchmark.
 
-    `Profile` is the shape profile of the SASS engines, and None for the engines that do not
+    `Profile` is the shape profile of the SCOPE engines, and None for the engines that do not
     read shapes (Comunica, FedUP), which run once per benchmark."""
     data = load_result_file(benchmark)
     rows = []
@@ -91,7 +110,9 @@ def benchmark_frame(benchmark: Benchmark) -> pd.DataFrame:
                     "EvaluationMs": _mean([t - p for t, p in zip(record["timesMs"], record["planningMs"])])
                     if len(record["planningMs"]) == len(record["timesMs"])
                     else _mean(record["timesMs"]),
-                    "Requests": _mean(record["requests"]),
+                    # The median over the runs: the requests of a query alternate between a few values from one
+                    # run to the next (C2 of LargeRDFBench sends 18,203 or 15,716 with every engine).
+                    "Requests": statistics.median(record["requests"]) if record["requests"] else float("nan"),
                     "SummaryLoadMs": record["summaryLoadMs"],
                     "PeakMemoryBytes": record["peakMemoryBytes"],
                     "Assignments": record["assignments"],
@@ -106,8 +127,8 @@ def benchmark_frame(benchmark: Benchmark) -> pd.DataFrame:
 
 
 def engine_frame(frame: pd.DataFrame, engine: Engine, profile: str = MAIN_PROFILE) -> pd.DataFrame:
-    """The rows of one engine, indexed by query. A SASS engine is taken with `profile`."""
-    if engine in (Engine.STOCK, Engine.FEDUP, Engine.FEDUP_FEDX):
+    """The rows of one engine, indexed by query. A SCOPE engine is taken with `profile`."""
+    if engine in (Engine.STOCK, Engine.FEDUP, Engine.FEDUP_FEDX, Engine.FEDUP_PATH):
         rows = frame[(frame["Engine"] == engine) & frame["Profile"].isna()]
     else:
         rows = frame[(frame["Engine"] == engine) & (frame["Profile"] == profile)]

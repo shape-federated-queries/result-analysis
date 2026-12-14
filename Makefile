@@ -1,4 +1,4 @@
-.PHONY: notebook lint check test extract artifacts export serve-export clean
+.PHONY: notebook lint check test extract artifacts export serve-export clean paper
 
 RESULTS   := $(wildcard results/*.json results/*/*.json)
 TEMPLATES := $(wildcard templates/*.tex)
@@ -46,3 +46,9 @@ serve-export: export
 
 clean:
 	rm -rf artifacts dist
+
+# Copy the tables and the figure into the paper, which \inputs them from generated/.
+PAPER ?= ../paper/shape-federated-queries-paper
+paper: artifacts
+	mkdir -p $(PAPER)/generated
+	cp artifacts/table_outcomes.tex artifacts/table_significance.tex artifacts/table_construction.tex artifacts/table_controlled.tex artifacts/ratios.pdf $(PAPER)/generated/

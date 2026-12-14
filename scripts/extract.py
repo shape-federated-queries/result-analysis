@@ -30,6 +30,13 @@ FEDSHOP_RUNS: dict[tuple[str, int], tuple[str, str]] = {
     ("specialized", 0): ("20261210T100254", "results/bench/specialized/batch0/20261210T100254/report.json"),
     ("specialized", 9): ("20261212T235151", "work/partial-spec9/report.json"),
 }
+# The specialized batch 0 with path targets (local/path_targets.py): one shape per authority and first path segment,
+# so that the sources of a shop differ by the stems of their group. Run on a single machine (local/bench.sh) with
+# Comunica as reference: its source selection compares with that of FedUP on the wall, its times only with Comunica.
+PATHS_RUN = ("20261214T094234", "results/bench/specialized-paths/batch0/20261214T094234")
+# FedUP with a summary by authority and first path segment (local/fedup_path.sh), as fine as the path targets, run
+# after PATHS_RUN on the same machine and endpoints: its engines join those of PATHS_RUN. None until it is run.
+FEDUP_PATH_RUN: tuple[str, str] | None = ("20261214T154259", "results/bench/specialized-paths/batch0/20261214T154259")
 LARGERDFBENCH_RUN = ("20261206T113605", "report-corrected.json")
 
 _LCG_LINE = re.compile(r"^(?P<lcgs>\d+) LCGs, (?P<regions>\d+) regions, (?P<identifiers>\d+) identifiers$")
@@ -50,7 +57,7 @@ def _query(record: dict[str, Any]) -> dict[str, Any]:
         "results": record.get("results"),
         "expected": record.get("expected"),
         "timesMs": [run["executionTime"] for run in runs],
-        "firstAnswerMs": [run["firstAnswerTime"] for run in runs],
+        "firstAnswerMs": [run["firstAnswerTime"] for run in runs if run["firstAnswerTime"] is not None],
         "planningMs": [run["planningTime"] for run in runs if run.get("planningTime") is not None],
         "requests": [run["requests"] for run in runs],
         "summaryLoadMs": record.get("summaryLoadTime"),
@@ -69,6 +76,10 @@ def _error_kind(error: str) -> str:
     """The cause of a failed query, as one of a few kinds."""
     if "heap out of memory" in error or "Reached heap limit" in error:
         return "out-of-memory"
+    # An endpoint that times out on a subquery (QLever answers HTTP 429 when its own timeout expires): a timeout of
+    # the query, not a failure of the testbed.
+    if "HTTP status 429" in error and "timed out" in error:
+        return "timeout"
     # A failure of the testbed rather than of the engine: an endpoint that cannot be
     # reached or answers with a server error, or the restart of the endpoints before the
     # query that failed.
@@ -86,7 +97,7 @@ def _error_kind(error: str) -> str:
     return "other"
 
 
-def _benchmark(report: dict[str, Any], settings: dict[str, Any], heap_mb: int, **extra: Any) -> dict[str, Any]:
+def _benchmark(report: dict[str, Any], settings: dict[str, Any], heap_mb: int | None, **extra: Any) -> dict[str, Any]:
     engines = []
     for experiment in report["experiments"]:
         queries = [_query(q) for q in experiment["queries"] if q["status"] != "not run"]
@@ -183,6 +194,34 @@ def fedshop(root: Path) -> None:
     _merge_construction(construction)
 
 
+def fedshop_paths(root: Path) -> None:
+    """The specialized batch 0 with path targets, in the format of the other FedShop runs."""
+    stamp, folder = PATHS_RUN
+    run_dir = root / "fedshop-federated-shape-experiments" / folder
+    report = json.loads((run_dir / "report.json").read_text())
+    settings = json.loads((run_dir / "authority" / "iri_regex" / "run.json").read_text())
+    data = _benchmark(
+        report,
+        settings,
+        _heap_mb(run_dir / "run.log"),
+        benchmark="fedshop",
+        version="specialized-paths",
+        batch=0,
+        run=stamp,
+        complete=True,
+    )
+    if FEDUP_PATH_RUN is not None:
+        path_stamp, path_folder = FEDUP_PATH_RUN
+        path_dir = root / "fedshop-federated-shape-experiments" / path_folder
+        path_report = json.loads((path_dir / "report.json").read_text())
+        path_settings = json.loads((path_dir / "reference" / "run.json").read_text())
+        path_data = _benchmark(path_report, path_settings, _heap_mb(path_dir / "run.log"))
+        data["engines"] += [e for e in path_data["engines"] if e["engine"] == "fedup-path"]
+        data["fedupPathRun"] = path_stamp
+    out = RESULTS / "fedshop" / "specialized-paths-batch0.json"
+    out.write_text(json.dumps(data, indent=1) + "\n")
+
+
 def _linked_results(repo: Path, version: str, batch: int) -> Path:
     """The layout `_construction` reads, as links to the FedShop repository's official folders."""
     return _link_layout(
@@ -211,7 +250,9 @@ def largerdfbench(root: Path) -> None:
     run_dir = repo / "bench" / stamp
     report = json.loads((run_dir / report_name).read_text())
     settings = json.loads((run_dir / "authority" / "iri_regex" / "run.json").read_text())
-    data = _benchmark(report, settings, _heap_mb(run_dir / "run.log"), benchmark="largerdfbench", run=stamp, complete=True)
+    data = _benchmark(
+        report, settings, _heap_mb(run_dir / "run.log"), benchmark="largerdfbench", run=stamp, complete=True
+    )
     out = RESULTS / "largerdfbench" / "largerdfbench.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=1) + "\n")
@@ -233,12 +274,37 @@ def _merge_construction(entries: dict[str, Any]) -> None:
     out.write_text(json.dumps(dict(sorted(current.items())), indent=1) + "\n")
 
 
+def controlled(root: Path) -> None:
+    """The controlled federation, run on a single machine: its report, its settings, and, from its ground truth,
+    the endpoints relevant to each triple pattern of each query."""
+    repo = root / "controlled-federation-experiment"
+    report = json.loads((repo / "report" / "report.json").read_text())
+    settings = json.loads((repo / "build" / "results" / "run.json").read_text())
+    data = _benchmark(report, settings, None, benchmark="controlled", run=settings["started"], complete=True)
+    truth = {}
+    for path in sorted((repo / "build" / "ground_truth").glob("*.json")):
+        record = json.loads(path.read_text())
+        truth[record["query"]] = {
+            "answers": len(record["answers"]),
+            "relevantSources": record["relevant_sources"],
+        }
+    data["groundTruth"] = truth
+    # The selection by characteristic sets, as in Odyssey: the pairs it keeps for each query.
+    charsets = json.loads((repo / "report" / "charsets.json").read_text())
+    data["characteristicSets"] = {query: entry["pairs"] for query, entry in charsets.items()}
+    out = RESULTS / "controlled" / "controlled.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, indent=1) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--experiments", type=Path, default=Path(".."))
     args = parser.parse_args()
     fedshop(args.experiments)
+    fedshop_paths(args.experiments)
     largerdfbench(args.experiments)
+    controlled(args.experiments)
 
 
 if __name__ == "__main__":

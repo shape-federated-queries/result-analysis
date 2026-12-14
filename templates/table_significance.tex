@@ -1,14 +1,13 @@
 \begin{table}[t]
   \centering
   \scriptsize
-  \caption{Geometric mean of the per-query ratio of the time of \ac{SASS} over that of FedUP and of Comunica, with its 95\% bootstrap confidence interval, on the $n$ queries both engines answered correctly.
-  A ratio below 1 means that \ac{SASS} is faster.
-  $p$ is the Wilcoxon signed-rank test on the log-ratios, corrected with Holm's method over the @tests tests of the evaluation, and $^{*}$ marks a significant difference at $\alpha = @alpha$.}
+  \caption{Geometric mean of the time ratio of \ac{SCOPE} over FedUP and Comunica, below 1 when \ac{SCOPE} is faster, with a 95\% bootstrap interval resampling the templates of FedShop, on the $n$ queries both answer correctly, on LargeRDFBench (LRB) and the original (FS-O) or specialized (FS-S) FedShop, batch 0 or 9.
+  $p$ is the Wilcoxon signed-rank test, on template means for FedShop, Holm-corrected over @tests tests, $^{*}$ marking significance at $\alpha = @alpha$.}
   \label{tab:significance}
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{lrlrlrrlr}
     \toprule
-    & \multicolumn{5}{c}{\ac{SASS} / FedUP} & \multicolumn{3}{c}{\ac{SASS} / Comunica} \\
+    & \multicolumn{5}{c}{\ac{SCOPE} / FedUP} & \multicolumn{3}{c}{\ac{SCOPE} / Comunica} \\
     \cmidrule(lr){2-6} \cmidrule(lr){7-9}
     & & \multicolumn{2}{c}{Execution} & \multicolumn{2}{c}{Without selection} & & \multicolumn{2}{c}{Execution} \\
     Benchmark & $n$ & Ratio & $p$ & Ratio & $p$ & $n$ & Ratio & $p$ \\

@@ -32,6 +32,8 @@ disable_error_code = ["no-redef", "no-untyped-def", "no-untyped-call"]
 
 [tool.ruff]
 line-length = 120
+# The counting script of the survey of published shapes, kept as it was run (only reformatted).
+extend-exclude = ["shape-usage"]
 
 [tool.ruff.lint.per-file-ignores]
 # marimo ends every cell with `return` and writes it back on save,
