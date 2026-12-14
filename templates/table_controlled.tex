@@ -2,13 +2,13 @@
   \centering
   \scriptsize
   \caption{The controlled federation, 12 endpoints with hand-written shapes.
-  Relevant is the number of (pattern, source) pairs that the answers need, CS the pairs that a selection by characteristic sets keeps, and each engine column gives its pairs / assignments.
+  Relevant is the number of (pattern, source) pairs that the answers need, CS and ASK the pairs that a selection by characteristic sets and by ASK queries with filters keep, and each engine column gives its pairs / assignments.
   Time is the ratio of the mean time of SCOPE over that of FedUP over 10 runs, $^{*}$ marking a significant difference (Mann-Whitney U test, Holm-corrected over the 7 queries, $\alpha = 0.05$), and @correct.}
   \label{tab:controlled}
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{llrrrrrrrr}
+  \begin{tabular}{llrrrrrrrrr}
     \toprule
-    Query & Constructs & Answers & Relevant & CS & FedUP & SCOPE-1 & SCOPE-12 & SCOPE & Time \\
+    Query & Constructs & Answers & Relevant & CS & ASK & FedUP & SCOPE-1 & SCOPE-12 & SCOPE & Time \\
     \midrule
 @rows
     \bottomrule

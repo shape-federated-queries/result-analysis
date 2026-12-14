@@ -292,6 +292,12 @@ def controlled(root: Path) -> None:
     # The selection by characteristic sets, as in Odyssey: the pairs it keeps for each query.
     charsets = json.loads((repo / "report" / "charsets.json").read_text())
     data["characteristicSets"] = {query: entry["pairs"] for query, entry in charsets.items()}
+    # The selection by ASK queries on stars with their filters, as FedX with its filters: the pairs it keeps and the
+    # ASK requests it sends at query time for each query.
+    asks = json.loads((repo / "report" / "asks.json").read_text())
+    data["askStars"] = {
+        query: {"pairs": entry["pairs"], "requests": entry["requests"]} for query, entry in asks.items()
+    }
     out = RESULTS / "controlled" / "controlled.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=1) + "\n")

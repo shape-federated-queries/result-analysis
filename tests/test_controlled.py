@@ -37,3 +37,19 @@ def test_controlled_characteristic_sets() -> None:
         "Q6": 24,
         "Q7": 12,
     }
+
+
+def test_controlled_ask_stars() -> None:
+    table = controlled().set_index("Query")
+    assert {q: (int(r["ASK pairs"]), int(r["ASK requests"])) for q, r in table.iterrows()} == {
+        "Q1": (18, 12),
+        "Q2": (4, 12),
+        "Q3": (3, 12),
+        "Q4": (6, 24),
+        "Q5": (36, 24),
+        "Q6": (24, 24),
+        "Q7": (12, 12),
+    }
+    assert {q: int(r["ASK pairs"]) for q, r in table.iterrows()} == {
+        q: int(r["SCOPE pairs"]) for q, r in table.iterrows()
+    }

@@ -54,6 +54,14 @@ def load_characteristic_sets(benchmark: Benchmark) -> dict[str, int]:
     return pairs
 
 
+def load_ask_stars(benchmark: Benchmark) -> dict[str, dict[str, int]]:
+    """The pairs that a selection by ASK queries on stars with their filters keeps for each query, and the ASK requests
+    it sends (the controlled federation only)."""
+    with open(result_path(benchmark)) as f:
+        selection: dict[str, dict[str, int]] = json.load(f)["askStars"]
+    return selection
+
+
 def load_result_file(benchmark: Benchmark) -> ResultFile:
     with open(result_path(benchmark)) as f:
         return TypeAdapter(ResultFile).validate_python(json.load(f))

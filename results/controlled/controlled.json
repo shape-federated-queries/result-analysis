@@ -2414,5 +2414,35 @@
   "Q5": 36,
   "Q6": 24,
   "Q7": 12
+ },
+ "askStars": {
+  "Q1": {
+   "pairs": 18,
+   "requests": 12
+  },
+  "Q2": {
+   "pairs": 4,
+   "requests": 12
+  },
+  "Q3": {
+   "pairs": 3,
+   "requests": 12
+  },
+  "Q4": {
+   "pairs": 6,
+   "requests": 24
+  },
+  "Q5": {
+   "pairs": 36,
+   "requests": 24
+  },
+  "Q6": {
+   "pairs": 24,
+   "requests": 24
+  },
+  "Q7": {
+   "pairs": 12,
+   "requests": 12
+  }
  }
 }

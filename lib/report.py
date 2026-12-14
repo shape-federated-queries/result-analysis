@@ -20,6 +20,7 @@ from .datasets import (
     BENCHMARKS,
     benchmark_frame,
     engine_frame,
+    load_ask_stars,
     load_characteristic_sets,
     load_construction,
     load_ground_truth,
@@ -442,6 +443,7 @@ def controlled() -> pd.DataFrame:
     frame = benchmark_frame(benchmark)
     truth = load_ground_truth(benchmark)
     charsets = load_characteristic_sets(benchmark)
+    asks = load_ask_stars(benchmark)
     rows = []
     for query in sorted(truth):
         relevant = truth[query]["relevantSources"]
@@ -451,6 +453,8 @@ def controlled() -> pd.DataFrame:
             "Answers": truth[query]["answers"],
             "Relevant pairs": sum(len(sources) for sources in relevant.values()),
             "Char. sets pairs": charsets[query],
+            "ASK pairs": asks[query]["pairs"],
+            "ASK requests": asks[query]["requests"],
         }
         correct = True
         for engine in (Engine.STOCK, *CONTROLLED_ENGINES):
@@ -481,6 +485,7 @@ def controlled_latex(table: pd.DataFrame) -> str:
             f"{int(row['Answers']):,}",
             str(int(row["Relevant pairs"])),
             str(int(row["Char. sets pairs"])),
+            str(int(row["ASK pairs"])),
         ]
         for engine in CONTROLLED_ENGINES:
             cells.append(f"{int(row[f'{engine.label} pairs'])} / {int(row[f'{engine.label} assignments'])}")
