@@ -137,3 +137,23 @@ def test_signed_rank_units_are_templates_when_queries_share_one() -> None:
     logs = np.array([1.0, 3.0, -2.0, 4.0])
     assert _test_units(logs, ["a", "b", "c", "d"]).tolist() == [1.0, 3.0, -2.0, 4.0]
     assert _test_units(logs, ["q01", "q01", "q02", "q02"]).tolist() == [2.0, 1.0]
+
+
+def test_path_profile_tests_are_in_the_family_on_template_means() -> None:
+    from lib.stats import run_tests
+    from lib.types import Benchmark, Engine
+
+    table = run_tests()
+    assert len(table) == 20
+    paths = table[table["Benchmark"] == Benchmark.FEDSHOP_PATHS_0].set_index("A")
+    engines = [Engine.STOCK, Engine.FEDUP_PATH]
+
+    def column(name: str, digits: int) -> list[float]:
+        return [round(value, digits) for value in paths.loc[engines, name].astype(float).tolist()]
+
+    assert column("Queries", 0) == [60, 100]
+    assert column("Ratio B/A", 3) == [0.144, 1.403]
+    assert column("CI low", 2) == [0.06, 1.14]
+    assert column("CI high", 2) == [0.34, 1.73]
+    assert column("p (Holm)", 3) == [0.219, 0.301]
+    assert not paths["Significant"].any()

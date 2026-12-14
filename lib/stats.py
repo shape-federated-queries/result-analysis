@@ -234,6 +234,10 @@ def _main_tests() -> list[Test]:
     lrb = Benchmark.LARGERDFBENCH
     tests.append(Test(lrb, Engine.SASS_NOASK, Engine.SASS, Metric.TIME))
     tests.append(Test(lrb, Engine.FEDUP_FEDX, Engine.SASS_FEDX, Metric.TIME))
+    # The path profile of specialized FedShop, against Comunica and against FedUP with a summary by path.
+    paths = Benchmark.FEDSHOP_PATHS_0
+    tests.append(Test(paths, Engine.STOCK, Engine.SASS, Metric.TIME))
+    tests.append(Test(paths, Engine.FEDUP_PATH, Engine.SASS, Metric.TIME))
     return tests
 
 
