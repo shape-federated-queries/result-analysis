@@ -10,3 +10,4 @@ def test_identical_plans() -> None:
     assert [round(v, 3) for v in table["Ratio"]] == [0.926, 0.941]
     assert [round(v, 3) for v in table["Spearman"]] == [-0.291, 0.309]
     assert [round(v, 3) for v in table["Ratio top third"]] == [0.856, 0.944]
+    assert [round(v, 1) for v in table["Median difference ms"]] == [-11.0, -10.4]

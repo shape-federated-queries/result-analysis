@@ -263,7 +263,8 @@ def identical_plans() -> pd.DataFrame:
     """Original FedShop, where SCOPE and FedUP run the same plans: SCOPE over FedUP on the time without
     source selection, on the queries both answer correctly, and how this ratio follows the extra time
     that SCOPE spends selecting, by the Spearman correlation between that extra time and the log-ratio,
-    and by the ratio on the third of the queries with the largest extra time."""
+    by the ratio on the third of the queries with the largest extra time, and by the median difference in
+    milliseconds, which stays the same across batches when the gap is a fixed offset rather than a speed-up."""
     rows = []
     for benchmark in (Benchmark.FEDSHOP_ORIGINAL_0, Benchmark.FEDSHOP_ORIGINAL_9):
         frame = benchmark_frame(benchmark)
@@ -280,6 +281,7 @@ def identical_plans() -> pd.DataFrame:
                 "Spearman": float(spearmanr(extra, logs).statistic),
                 "Spearman p": float(spearmanr(extra, logs).pvalue),
                 "Ratio top third": math.exp(float(logs[top].mean())),
+                "Median difference ms": float(np.median(vb.to_numpy() - va.to_numpy())),
             }
         )
     return pd.DataFrame(rows)
