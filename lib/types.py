@@ -13,7 +13,7 @@ class Benchmark(StrEnum):
     FEDSHOP_ORIGINAL_9 = "fedshop-original-batch9"
     FEDSHOP_SPECIALIZED_0 = "fedshop-specialized-batch0"
     FEDSHOP_SPECIALIZED_9 = "fedshop-specialized-batch9"
-    # The specialized batch 0 with path targets, on a single machine with Comunica as reference.
+    # The specialized batch 0 with path targets, on a single machine, checked against the ground truth.
     FEDSHOP_PATHS_0 = "fedshop-specialized-paths-batch0"
     CONTROLLED = "controlled"
 
