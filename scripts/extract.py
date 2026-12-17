@@ -21,22 +21,29 @@ from typing import Any
 
 RESULTS = Path("results")
 
-# The runs reported in the paper, with their report relative to the FedShop repository.
-# A run still in progress on the wall has no report of its own: fedbench's `report`
-# command regenerates one from the queries run so far, in `work/`.
+# The runs reported in the paper, in `results/official/bench` of the FedShop repository, with their report relative to
+# that repository. The specialized batch 9 was reported while it still ran on the wall, from the partial report that
+# fedbench's `report` command regenerated from the queries run so far (`report-partial.json`).
+FEDSHOP_OFFICIAL = "results/official/bench"
 FEDSHOP_RUNS: dict[tuple[str, int], tuple[str, str]] = {
-    ("original", 0): ("20261210T061347", "results/bench/original/batch0/20261210T061347/report.json"),
-    ("original", 9): ("20261211T203315", "results/bench/original/batch9/20261211T203315/report.json"),
-    ("specialized", 0): ("20261210T100254", "results/bench/specialized/batch0/20261210T100254/report.json"),
-    ("specialized", 9): ("20261212T235151", "work/partial-spec9/report.json"),
+    ("original", 0): ("20261210T061347", f"{FEDSHOP_OFFICIAL}/original/batch0/20261210T061347/report.json"),
+    ("original", 9): ("20261211T203315", f"{FEDSHOP_OFFICIAL}/original/batch9/20261211T203315/report.json"),
+    ("specialized", 0): ("20261210T100254", f"{FEDSHOP_OFFICIAL}/specialized/batch0/20261210T100254/report.json"),
+    ("specialized", 9): (
+        "20261212T235151",
+        f"{FEDSHOP_OFFICIAL}/specialized/batch9/20261212T235151/report-partial.json",
+    ),
 }
 # The specialized batch 0 with path targets (local/path_targets.py): one shape per authority and first path segment,
 # so that the sources of a shop differ by the stems of their group. Run on a single machine (local/bench.sh) with
 # Comunica as reference: its source selection compares with that of FedUP on the wall, its times only with Comunica.
-PATHS_RUN = ("20261214T094234", "results/bench/specialized-paths/batch0/20261214T094234")
+PATHS_RUN = ("20261214T094234", f"{FEDSHOP_OFFICIAL}/specialized-paths/batch0/20261214T094234")
 # FedUP with a summary by authority and first path segment (local/fedup_path.sh), as fine as the path targets, run
 # after PATHS_RUN on the same machine and endpoints: its engines join those of PATHS_RUN. None until it is run.
-FEDUP_PATH_RUN: tuple[str, str] | None = ("20261214T154259", "results/bench/specialized-paths/batch0/20261214T154259")
+FEDUP_PATH_RUN: tuple[str, str] | None = (
+    "20261214T154259",
+    f"{FEDSHOP_OFFICIAL}/specialized-paths/batch0/20261214T154259",
+)
 LARGERDFBENCH_RUN = ("20261206T113605", "report-corrected.json")
 
 _LCG_LINE = re.compile(r"^(?P<lcgs>\d+) LCGs, (?P<regions>\d+) regions, (?P<identifiers>\d+) identifiers$")
@@ -174,7 +181,7 @@ def fedshop(root: Path) -> None:
     repo = root / "fedshop-federated-shape-experiments" / "results"
     construction: dict[str, Any] = {}
     for (version, batch), (stamp, report_name) in FEDSHOP_RUNS.items():
-        run_dir = repo / "bench" / version / f"batch{batch}" / stamp
+        run_dir = repo.parent / FEDSHOP_OFFICIAL / version / f"batch{batch}" / stamp
         report = json.loads((repo.parent / report_name).read_text())
         settings = json.loads((run_dir / "authority" / "iri_regex" / "run.json").read_text())
         data = _benchmark(
